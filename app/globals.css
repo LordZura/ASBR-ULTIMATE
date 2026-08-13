@@ -1,0 +1,365 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ASBR ULTIMATE — ink & paper.
+
+   The whole surface is built from printing artefacts rather than UI chrome:
+   halftone dot screens, misregistered colour plates, torn paper, brush slashes
+   and hard black contours. There are almost no rounded rectangles anywhere;
+   panels are clipped polygons so every edge reads as a cut manga gutter.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ink: #0a0908;
+  --ink-soft: #141210;
+  --ink-panel: #1a1714;
+  --paper: #f4efe2;
+  --paper-dim: #e3dacA;
+
+  /* Mode accents. Set per-route on <body data-mode>. */
+  --accent: #eeff41;
+  --accent-2: #8b47d6;
+  --accent-3: #ff3da5;
+
+  /* Per-side identity, set inline from player / team colour. */
+  --side-a: #ffc02e;
+  --side-b: #8b47d6;
+
+  --halftone-size: 6px;
+  --motion: 1;
+
+  color-scheme: dark;
+}
+
+body[data-mode='standard'] { --accent: #eeff41; --accent-2: #8b47d6; --accent-3: #ff3da5; }
+body[data-mode='ranked']   { --accent: #e8b93b; --accent-2: #5b2a86; --accent-3: #c8102e; }
+body[data-mode='btb']      { --accent: #ffc02e; --accent-2: #2f6fb5; --accent-3: #ff3da5; }
+body[data-mode='part-war'] { --accent: #ff8a3d; --accent-2: #2f6fb5; --accent-3: #c8102e; }
+body[data-mode='hero-villain'] { --accent: #ffc02e; --accent-2: #2f6fb5; --accent-3: #c8102e; }
+body[data-mode='draft']    { --accent: #17a67a; --accent-2: #ffc02e; --accent-3: #8b47d6; }
+body[data-mode='mirror']   { --accent: #e3dacA; --accent-2: #8b47d6; --accent-3: #3fc8e4; }
+
+/* High contrast: flatten the decorative layers, keep the structure. */
+body[data-contrast='high'] {
+  --paper: #ffffff;
+  --ink: #000000;
+  --paper-dim: #f0f0f0;
+}
+body[data-contrast='high'] .halftone,
+body[data-contrast='high'] .ink-noise,
+body[data-contrast='high'] .speedlines { display: none; }
+body[data-contrast='high'] .panel { border-width: 3px; }
+
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    overflow-x: hidden;
+    min-height: 100svh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Anything decorative is inert to screen readers and pointers. */
+  .decor { pointer-events: none; user-select: none; }
+
+  /*
+   * Grid items default to `min-width: auto`, which means they refuse to shrink
+   * below their content. One wide child — the fighter statistics table, a row
+   * of filter chips — then widens its whole column, and because mobile Chrome
+   * grows the layout viewport to fit any horizontal overflow, the ENTIRE page
+   * silently zooms out on a phone. (That is exactly what happened here: the
+   * stats page reported a 679px layout viewport on a 412px device.)
+   *
+   * Everything that genuinely needs to overflow already does it inside its own
+   * `overflow-x` scroll container, so zero is the right default. Written with
+   * :where() so it carries no specificity and any explicit min-w-* utility
+   * still wins.
+   */
+  :where(.grid) > * { min-width: 0; }
+
+  h1, h2, h3, .display {
+    font-family: var(--font-display), Impact, sans-serif;
+    letter-spacing: 0.02em;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+
+  ::selection { background: var(--accent); color: var(--ink); }
+
+  /* Focus is loud on purpose — this thing gets used on a TV from a sofa. */
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--ink-soft); }
+  ::-webkit-scrollbar-thumb {
+    background: #3a332c;
+    border: 2px solid var(--ink-soft);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+}
+
+@layer components {
+  /* ── Panels ───────────────────────────────────────────────────────────── */
+
+  .panel {
+    position: relative;
+    background: var(--ink-panel);
+    border: 2px solid var(--ink);
+    box-shadow: 0 0 0 1px rgba(244, 239, 226, 0.14);
+  }
+
+  /* Notched corners — the default manga panel cut. */
+  .cut-tl { clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px); }
+  .cut-tr { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+  .cut-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); }
+  .cut-both {
+    clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+  }
+  .cut-slant-r { clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); }
+  .cut-slant-l { clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%); }
+  .cut-blade {
+    clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .cut-torn {
+    clip-path: polygon(
+      0 4%, 6% 0, 22% 3%, 41% 0, 63% 4%, 82% 0, 100% 3%,
+      100% 96%, 86% 100%, 67% 97%, 44% 100%, 26% 96%, 9% 100%, 0 96%
+    );
+  }
+
+  /* ── Print textures ───────────────────────────────────────────────────── */
+
+  .halftone {
+    background-image: radial-gradient(currentColor 1px, transparent 1.2px);
+    background-size: var(--halftone-size) var(--halftone-size);
+    opacity: 0.16;
+  }
+
+  .halftone-coarse {
+    background-image: radial-gradient(currentColor 1.6px, transparent 1.8px);
+    background-size: 11px 11px;
+    opacity: 0.2;
+  }
+
+  .crosshatch {
+    background-image:
+      repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 7px);
+    opacity: 0.1;
+  }
+
+  .speedlines {
+    background: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      currentColor 0deg 0.35deg,
+      transparent 0.35deg 3deg
+    );
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 24%, #000 66%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 24%, #000 66%);
+    opacity: 0.22;
+  }
+
+  .impact-rays {
+    background: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      currentColor 0deg 2.2deg,
+      transparent 2.2deg 9deg
+    );
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 8%, transparent 62%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 8%, transparent 62%);
+  }
+
+  .ink-noise {
+    background-image:
+      radial-gradient(ellipse at 12% 18%, rgba(244, 239, 226, 0.05) 0 22%, transparent 60%),
+      radial-gradient(ellipse at 84% 74%, rgba(244, 239, 226, 0.04) 0 24%, transparent 62%);
+  }
+
+  /* Offset print misregistration — a cheap, very "printed" glitch. */
+  .chromatic {
+    text-shadow:
+      1.5px 0 0 rgba(255, 61, 165, 0.75),
+      -1.5px 0 0 rgba(63, 200, 228, 0.7);
+  }
+
+  .stroke-ink {
+    -webkit-text-stroke: 2px var(--ink);
+    paint-order: stroke fill;
+  }
+
+  /* ── Controls ─────────────────────────────────────────────────────────── */
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.65rem 1.15rem;
+    font-family: var(--font-display), Impact, sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    transition:
+      transform calc(120ms * var(--motion)) ease,
+      filter 120ms ease,
+      background-color 120ms ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(calc(-2px * var(--motion))); filter: brightness(1.06); }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-accent { background: var(--accent); color: var(--ink); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--paper);
+    border-color: rgba(244, 239, 226, 0.35);
+  }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: #c8102e; color: #fff; }
+
+  .btn-hero {
+    min-height: 68px;
+    padding: 1rem 2rem;
+    font-size: clamp(1.25rem, 3.4vw, 2rem);
+    letter-spacing: 0.1em;
+    clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+    box-shadow: 8px 8px 0 0 var(--ink);
+  }
+
+  /* ── Stamps, banners, tags ────────────────────────────────────────────── */
+
+  .stamp {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-family: var(--font-display), Impact, sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 2px solid currentColor;
+    transform: rotate(-3deg);
+  }
+
+  .banner {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+  }
+
+  .tab-cut { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+
+  /* ── Utility ──────────────────────────────────────────────────────────── */
+
+  .grid-gutter { gap: clamp(0.5rem, 1.4vw, 1.1rem); }
+
+  .text-outline-paper {
+    -webkit-text-stroke: 1.5px var(--paper);
+    color: transparent;
+  }
+
+  .scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+}
+
+/* ── Motion policy ────────────────────────────────────────────────────────
+   Reduced Motion is absolute: it wins over Showtime, over screen shake, over
+   everything. The interface must remain fully usable with all movement off. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body[data-reduced-motion='true'] *,
+body[data-reduced-motion='true'] *::before,
+body[data-reduced-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ── Entrances ────────────────────────────────────────────────────────────
+   Everything that reveals persistent content on mount animates in CSS, and
+   the animation's LAST frame is the element's ordinary style. That ordering
+   is the whole point.
+
+   The obvious alternative — a JS spring starting from `opacity: 0` — needs
+   its frame loop to actually run before the content is ever visible, and
+   requestAnimationFrame does not run in a hidden tab and is throttled in
+   plenty of other ordinary situations. Mount a route under any of those and
+   the element parks on its opening frame: fully laid out, fully in the DOM,
+   completely invisible. That is precisely how whole pages here went blank,
+   and it is why the page wrapper in particular must never work this way.
+
+   CSS animations run on the document timeline instead. A hidden tab finishes
+   them unseen, a starved main thread just skips ahead, and if animation is
+   switched off entirely the element renders at its resting — visible — style.
+   There is no state in which content waits on a tick to appear.
+
+   Tunable per element:
+     --enter-y / --enter-x   starting offset  (default 14px / 0)
+     --enter-scale           starting scale   (default 1)
+     --enter-duration        full-motion time (default 340ms)
+     --enter-delay           full-motion wait (default 0ms — for staggers)
+
+   Both time values are multiplied by --motion, so Reduced Motion (0) lands
+   on the resting frame immediately and never holds anything back on a delay. */
+
+@keyframes enter-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--enter-x, 0px), var(--enter-y, 14px), 0)
+      scale(var(--enter-scale, 1)) rotate(var(--enter-rotate, 0deg));
+  }
+}
+
+.enter {
+  animation: enter-in calc(var(--motion) * var(--enter-duration, 340ms))
+    cubic-bezier(0.22, 1, 0.36, 1) calc(var(--motion) * var(--enter-delay, 0ms)) backwards;
+}
+
+/* Screen shake is opt-out separately from motion, because it's the effect most
+   likely to bother someone who is otherwise fine with animation. */
+body[data-shake='false'] .shake { animation: none !important; }
+
+@keyframes shake-hit {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 3px, 0) rotate(-0.4deg); }
+  40% { transform: translate3d(5px, -4px, 0) rotate(0.3deg); }
+  60% { transform: translate3d(-4px, -2px, 0) rotate(0.2deg); }
+  80% { transform: translate3d(3px, 3px, 0) rotate(-0.2deg); }
+}
+.shake { animation: shake-hit 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+/* TV / presentation mode strips the editing furniture and scales everything up. */
+body[data-tv='true'] .hide-on-tv { display: none !important; }
+body[data-tv='true'] { font-size: 118%; }
+
+@media (min-width: 1900px) {
+  body[data-tv='true'] { font-size: 132%; }
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <pattern id="ht" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#EEFF41" opacity=".35"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="#0A0908"/>
+  <rect width="256" height="256" fill="url(#ht)"/>
+  <path d="M0 190 L256 130 L256 256 L0 256 Z" fill="#8B47D6"/>
+  <path d="M0 210 L256 156 L256 256 L0 256 Z" fill="#0A0908" opacity=".55"/>
+  <g fill="#EEFF41">
+    <path d="M36 30 L92 30 L124 200 L74 200 L66 160 L44 160 L36 200 L-2 200 Z" transform="translate(14,0)"/>
+  </g>
+  <path d="M150 36 L226 20 L206 96 L178 74 Z" fill="#FF3DA5"/>
+  <path d="M8 8 L248 8 L248 248 L8 248 Z" fill="none" stroke="#F4EFE2" stroke-width="6"/>
+</svg>
